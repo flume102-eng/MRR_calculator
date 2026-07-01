@@ -1,0 +1,2091 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D карта проектов 2020-2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f4f1;
+      --bg-2: #eeeeea;
+      --bg-deep: #e8e8e3;
+      --ink: #111111;
+      --ink-2: #1c1c1b;
+      --muted: #777777;
+      --line: rgba(17, 17, 17, 0.1);
+      --line-2: rgba(17, 17, 17, 0.18);
+      --glass: rgba(255, 255, 255, 0.42);
+      --glass-2: rgba(255, 255, 255, 0.58);
+      --glass-edge: rgba(255, 255, 255, 0.68);
+      --glass-shadow: 0 30px 80px -30px rgba(20, 20, 30, 0.18),
+        0 2px 6px -2px rgba(20, 20, 30, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      --panel: rgba(255, 255, 255, 0.48);
+      --panel-ink: var(--ink);
+      --panel-muted: var(--muted);
+      --panel-line: var(--line);
+      --accent: #ff3d00;
+      --accent-2: #ff7a00;
+      --radius: 14px;
+      --radius-lg: 22px;
+      --radius-xl: 28px;
+      --pad-x: clamp(16px, 2.4vw, 28px);
+      --display: "Space Grotesk", "Neue Haas Grotesk Display Pro", system-ui, sans-serif;
+      --text: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+      font-family: var(--text);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      background:
+        radial-gradient(circle at 82% -10%, rgba(255, 122, 0, 0.18), transparent 38%),
+        radial-gradient(circle at -15% 74%, rgba(255, 138, 77, 0.12), transparent 42%),
+        var(--bg);
+    }
+
+    body {
+      overflow: hidden;
+      color: var(--ink);
+      font-family: var(--text);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.35;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.06 0 0 0 0 0.06 0 0 0 0 0.06 0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 16px;
+      height: 100vh;
+      min-height: 100vh;
+      overflow: hidden;
+      padding: var(--pad-x);
+    }
+
+    .stage {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      height: calc(100vh - var(--pad-x) * 2);
+      overflow: hidden;
+      border: 1px solid var(--glass-edge);
+      border-radius: var(--radius-xl);
+      background:
+        radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.72), transparent 48%),
+        linear-gradient(180deg, #d8d6cf 0%, #b6b3ab 100%);
+      box-shadow: var(--glass-shadow), 0 60px 120px -40px rgba(20, 20, 30, 0.25);
+    }
+
+    #scene,
+    #phoneScene {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #scene:active,
+    #phoneScene:active {
+      cursor: grabbing;
+    }
+
+    .phone-stage {
+      display: none;
+    }
+
+    .title-block {
+      position: absolute;
+      top: 22px;
+      left: 24px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      max-width: min(470px, calc(100vw - 460px));
+      font-size: clamp(28px, 3.4vw, 48px);
+      line-height: 0.95;
+      font-family: var(--display);
+      font-weight: 400;
+      letter-spacing: -0.03em;
+    }
+
+    .title-block p {
+      margin: 10px 0 0;
+      color: var(--ink-2);
+      font-size: 13px;
+      font-family: var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .axis-key {
+      position: absolute;
+      left: 24px;
+      bottom: 22px;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: min(510px, calc(100% - 48px));
+      pointer-events: none;
+    }
+
+    .axis-key span {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.64);
+      color: var(--muted);
+      font-size: 12px;
+      backdrop-filter: blur(12px);
+      white-space: nowrap;
+    }
+
+    .axis-key b {
+      flex: 0 0 auto;
+      min-width: 30px;
+      color: var(--ink);
+      font-weight: 760;
+      font-family: var(--mono);
+    }
+
+    .controls {
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      z-index: 4;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .view-switch {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px -16px rgba(20, 20, 30, 0.24);
+    }
+
+    .view-switch button {
+      min-width: 48px;
+      height: 34px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-family: var(--mono);
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .view-switch button:hover,
+    .view-switch button[aria-pressed="true"] {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.68);
+      color: var(--ink);
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px -16px rgba(20, 20, 30, 0.24);
+    }
+
+    .icon-button:hover,
+    .icon-button[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+
+    .tooltip {
+      position: absolute;
+      z-index: 5;
+      max-width: 320px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      box-shadow: 0 18px 60px rgba(20, 20, 30, 0.18);
+      pointer-events: none;
+      backdrop-filter: blur(16px);
+    }
+
+    .tooltip strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .tooltip span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .phone-title {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .phone-title h1 {
+      margin: 0;
+      max-width: calc(100vw - 120px);
+      font-size: 28px;
+      line-height: 0.98;
+      font-family: var(--display);
+      font-weight: 400;
+      letter-spacing: -0.03em;
+    }
+
+    .phone-title p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      font-family: var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .phone-controls {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 4;
+      display: flex;
+      gap: 8px;
+    }
+
+    .phone-view-switch {
+      position: absolute;
+      top: 76px;
+      right: 14px;
+      left: 14px;
+      z-index: 4;
+      justify-content: stretch;
+    }
+
+    .phone-view-switch button {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .phone-axis-key {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      left: 14px;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .phone-axis-key span {
+      min-width: 0;
+      padding: 7px 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.64);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.15;
+      backdrop-filter: blur(12px);
+    }
+
+    .phone-axis-key b {
+      color: var(--ink);
+      font-weight: 760;
+    }
+
+    .phone-tooltip {
+      position: absolute;
+      right: 14px;
+      bottom: 146px;
+      left: 14px;
+      z-index: 5;
+      padding: 10px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--ink);
+      box-shadow: 0 18px 60px rgba(20, 20, 30, 0.18);
+      pointer-events: none;
+      backdrop-filter: blur(16px);
+    }
+
+    .phone-tooltip strong {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .phone-tooltip span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    .panel {
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+      height: calc(100vh - var(--pad-x) * 2);
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--glass-edge);
+      border-radius: var(--radius-xl);
+      background: var(--panel);
+      color: var(--panel-ink);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(24px) saturate(140%);
+    }
+
+    .panel-head {
+      padding: 22px 20px 14px;
+      border-bottom: 1px solid var(--panel-line);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.15;
+      font-family: var(--display);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-head p {
+      margin: 8px 0 0;
+      color: var(--panel-muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 14px 20px 0;
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--panel-line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.56);
+    }
+
+    .stat b {
+      display: block;
+      font-size: 19px;
+      line-height: 1;
+      font-family: var(--display);
+      font-weight: 500;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 5px;
+      color: var(--panel-muted);
+      font-size: 11px;
+      line-height: 1.2;
+      font-family: var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 14px 20px 12px;
+    }
+
+    .filters input,
+    .filters select {
+      width: 100%;
+      min-width: 0;
+      height: 40px;
+      border: 1px solid var(--panel-line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--panel-ink);
+      outline: none;
+    }
+
+    .filters input {
+      grid-column: 1 / -1;
+      padding: 0 11px;
+    }
+
+    .filters select {
+      padding: 0 9px;
+    }
+
+    .filters input:focus,
+    .filters select:focus {
+      border-color: rgba(255, 61, 0, 0.46);
+      box-shadow: 0 0 0 3px rgba(255, 61, 0, 0.13);
+    }
+
+    .project-list {
+      display: grid;
+      gap: 8px;
+      min-height: 0;
+      overflow: auto;
+      padding: 0 20px 20px;
+    }
+
+    .project-item {
+      width: 100%;
+      min-width: 0;
+      padding: 11px 12px;
+      border: 1px solid var(--panel-line);
+      border-left-width: 5px;
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.58);
+      color: var(--panel-ink);
+      text-align: left;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+    }
+
+    .project-item:hover,
+    .project-item[aria-current="true"] {
+      border-top-color: rgba(29, 28, 25, 0.24);
+      border-right-color: rgba(29, 28, 25, 0.24);
+      border-bottom-color: rgba(29, 28, 25, 0.24);
+      background: #ffffff;
+      box-shadow: 0 10px 28px rgba(29, 28, 25, 0.08);
+    }
+
+    .project-item strong {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+      line-height: 1.25;
+      font-family: var(--display);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .project-item span {
+      display: block;
+      margin-top: 6px;
+      color: var(--panel-muted);
+      font-size: 11px;
+      line-height: 1.25;
+      font-family: var(--mono);
+    }
+
+    .empty {
+      padding: 26px 10px;
+      color: var(--panel-muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      body {
+        overflow: auto;
+      }
+
+      .shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        height: auto;
+        overflow: visible;
+        padding: 0;
+        gap: 0;
+      }
+
+      .stage {
+        display: none;
+      }
+
+      .phone-stage {
+        position: relative;
+        display: block;
+        height: min(72vh, 640px);
+        min-height: 520px;
+        overflow: hidden;
+        border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+        border-bottom: 1px solid var(--glass-edge);
+        background:
+          radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.72), transparent 48%),
+          linear-gradient(180deg, #d8d6cf 0%, #b6b3ab 100%);
+      }
+
+      .panel {
+        height: auto;
+        min-height: 420px;
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .title-block h1 {
+        max-width: calc(100vw - 48px);
+        font-size: clamp(30px, 10vw, 54px);
+      }
+
+      .controls {
+        top: auto;
+        right: 18px;
+        bottom: 18px;
+      }
+
+      .controls .view-switch {
+        display: none;
+      }
+
+      .axis-key {
+        right: 18px;
+        bottom: 72px;
+        left: 18px;
+        width: auto;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .phone-stage {
+        min-height: 500px;
+        height: 68vh;
+      }
+
+      .phone-axis-key {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .phone-axis-key span {
+        min-height: 36px;
+      }
+
+      .stats,
+      .filters {
+        padding-right: 14px;
+        padding-left: 14px;
+      }
+
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .filters input {
+        grid-column: auto;
+      }
+
+      .project-list {
+        padding-right: 14px;
+        padding-left: 14px;
+      }
+    }
+    .site-header{position:relative;z-index:20;width:min(1180px,calc(100% - 40px));margin:auto;display:flex;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid rgba(255,255,255,.18);font-family:Arial,Helvetica,sans-serif}.site-header a{color:inherit;text-decoration:none}.site-logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;letter-spacing:-.04em}.site-mark{width:18px;height:18px;border:2px solid currentColor;border-radius:50%;position:relative}.site-mark:after{content:"";position:absolute;width:7px;height:7px;background:#bcff2e;border-radius:50%;right:-4px;top:-4px}.site-menu{display:flex;align-items:center;gap:28px;font-size:13px;font-weight:700}.site-home{display:none}@media(max-width:800px){.site-header{width:min(100% - 28px,1180px);padding:18px 0}.site-menu a:not(.site-home){display:none}.site-menu .site-home{display:block}}
+  </style>
+</head>
+<body>
+  <nav class="site-header"><a class="site-logo" href="/"><span class="site-mark"></span>Белый отдел</a><div class="site-menu"><a href="/portfolio/">Портфолио</a><a href="/#services">Услуги</a><a href="/#process">Подход</a><a href="/#calculators">Калькуляторы</a><a class="site-home" href="/">На главную</a></div></nav>
+  <main class="shell">
+    <section class="stage" aria-label="3D график проектов">
+      <canvas id="scene"></canvas>
+      <div class="title-block">
+        <h1>3D карта проектов</h1>
+        <p>Ось Z: календарное время и продолжительность проекта</p>
+      </div>
+      <div class="controls" aria-label="Управление видом">
+        <div class="view-switch" aria-label="Режим отображения">
+          <button type="button" data-view-mode="perspective" aria-pressed="true" title="Перспективный 3D вид">Пер</button>
+          <button type="button" data-view-mode="isometric" aria-pressed="false" title="Изометрический 3D вид">Изо</button>
+          <button type="button" data-view-mode="top" aria-pressed="false" title="Проекция сверху">Верх</button>
+          <button type="button" data-view-mode="side" aria-pressed="false" title="Проекция сбоку">Бок</button>
+        </div>
+        <button class="icon-button" id="labelsToggle" type="button" aria-pressed="false" title="Показать подписи">Aa</button>
+        <button class="icon-button" id="resetView" type="button" title="Сбросить вид">↺</button>
+      </div>
+      <div class="axis-key">
+        <span><b>X+</b> творческий</span>
+        <span><b>X-</b> технический</span>
+        <span><b>Y+</b> большой масштаб</span>
+        <span><b>Y-</b> малый масштаб</span>
+      </div>
+      <div class="tooltip" id="tooltip" hidden></div>
+    </section>
+    <section class="phone-stage" aria-label="Мобильная 3D карта проектов">
+      <canvas id="phoneScene"></canvas>
+      <div class="phone-title">
+        <h1>3D карта</h1>
+        <p>Z: время и длительность</p>
+      </div>
+      <div class="phone-controls" aria-label="Управление мобильным видом">
+        <button class="icon-button" id="phoneLabelsToggle" type="button" aria-pressed="false" title="Показать подписи">Aa</button>
+        <button class="icon-button" id="phoneResetView" type="button" title="Сбросить вид">↺</button>
+      </div>
+      <div class="view-switch phone-view-switch" aria-label="Режим отображения">
+        <button type="button" data-view-mode="perspective" aria-pressed="true" title="Перспективный 3D вид">Пер</button>
+        <button type="button" data-view-mode="isometric" aria-pressed="false" title="Изометрический 3D вид">Изо</button>
+        <button type="button" data-view-mode="top" aria-pressed="false" title="Проекция сверху">Верх</button>
+        <button type="button" data-view-mode="side" aria-pressed="false" title="Проекция сбоку">Бок</button>
+      </div>
+      <div class="phone-tooltip" id="phoneTooltip" hidden></div>
+      <div class="phone-axis-key">
+        <span><b>X+</b> творческий</span>
+        <span><b>X-</b> технический</span>
+        <span><b>Y+</b> большой</span>
+        <span><b>Y-</b> малый</span>
+      </div>
+    </section>
+    <aside class="panel">
+      <div class="panel-head">
+        <h2>Проекты из «Кейсы.docx»</h2>
+        <p>Координаты X/Y расставлены эвристически по формулировкам: дизайн, эскиз, визуализация ближе к творческому полю; КР, КМ, КД, CAD, монтаж и строительство ближе к техническому.</p>
+      </div>
+      <div class="stats" aria-label="Статистика">
+        <div class="stat"><b id="shownCount">0</b><span>на графике</span></div>
+        <div class="stat"><b id="monthCount">0</b><span>месяцев суммарно</span></div>
+        <div class="stat"><b id="activeCount">0</b><span>длится сейчас</span></div>
+      </div>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Найти проект">
+        <select id="yearFilter" aria-label="Фильтр по году">
+          <option value="all">Все годы</option>
+          <option value="2020">2020</option>
+          <option value="2021">2021</option>
+          <option value="2022">2022</option>
+          <option value="2023">2023</option>
+          <option value="2024">2024</option>
+          <option value="2025">2025</option>
+          <option value="2026">2026</option>
+        </select>
+        <select id="typeFilter" aria-label="Фильтр по типу">
+          <option value="all">Все типы</option>
+          <option value="urban">Благоустройство</option>
+          <option value="architecture">Архитектура</option>
+          <option value="interior">Интерьер</option>
+          <option value="construction">Конструктив и стройка</option>
+          <option value="object">Объект и мебель</option>
+          <option value="visual">Визуализация</option>
+          <option value="art">Арт и социальное</option>
+          <option value="learning">Обучение</option>
+        </select>
+      </div>
+      <div class="project-list" id="projectList"></div>
+    </aside>
+  </main>
+
+  <script>
+    const categories = {
+      urban: { name: "Благоустройство", color: "#4f9d69" },
+      architecture: { name: "Архитектура", color: "#2a9d8f" },
+      interior: { name: "Интерьер", color: "#e56b6f" },
+      construction: { name: "Конструктив и стройка", color: "#4d7ea8" },
+      object: { name: "Объект и мебель", color: "#f4a261" },
+      visual: { name: "Визуализация", color: "#8f5fd1" },
+      art: { name: "Арт и социальное", color: "#f15bb5" },
+      learning: { name: "Обучение", color: "#00b4d8" }
+    };
+
+    const projects = [
+      {
+        title: "Изготовление торговой стойки на Спортивную набережную, Владивосток",
+        date: "июль 2020",
+        start: [2020, 7],
+        end: [2020, 8],
+        x: 2.2,
+        y: -3.6,
+        type: "object"
+      },
+      {
+        title: "Монтаж лестницы в таунхаусе, Садгород, AVALON",
+        date: "сентябрь 2020",
+        start: [2020, 9],
+        end: [2020, 10],
+        x: -3.8,
+        y: -3.0,
+        type: "construction"
+      },
+      {
+        title: "Монтаж лестницы, мкр. Черная речка, AVALON",
+        date: "октябрь 2020",
+        start: [2020, 10],
+        end: [2020, 11],
+        x: -3.8,
+        y: -3.0,
+        type: "construction"
+      },
+      {
+        title: "Монтаж лестницы, район Седанка",
+        date: "октябрь-ноябрь 2020",
+        start: [2020, 10],
+        end: [2020, 12],
+        x: -3.7,
+        y: -2.8,
+        type: "construction"
+      },
+      {
+        title: "Строительство и внутренняя отделка жилого дома, Трудовое",
+        date: "октябрь 2020 - апрель 2021",
+        start: [2020, 10],
+        end: [2021, 5],
+        x: -3.2,
+        y: 0.2,
+        type: "construction",
+        size: 1.14
+      },
+      {
+        title: "Шпонированные стеновые панели и декоративные детали интерьера, LARGIN GROUP",
+        date: "апрель 2021",
+        start: [2021, 4],
+        end: [2021, 5],
+        x: -1.2,
+        y: -3.8,
+        type: "interior"
+      },
+      {
+        title: "Монтаж встраиваемой и подвесной мебели в квартире на ул. Крыгина, LARGIN GROUP",
+        date: "май 2021",
+        start: [2021, 5],
+        end: [2021, 6],
+        x: -2.8,
+        y: -4.4,
+        type: "interior"
+      },
+      {
+        title: "Монтаж стеновых панелей в пентхаусе, 3-я Рабочая, LARGIN GROUP",
+        date: "июнь 2021",
+        start: [2021, 6],
+        end: [2021, 7],
+        x: -1.8,
+        y: -4.0,
+        type: "interior"
+      },
+      {
+        title: "Эскизное проектирование гардеробной комнаты, Соловей Ключ",
+        date: "ноябрь 2021",
+        start: [2021, 11],
+        end: [2021, 12],
+        x: 1.4,
+        y: -4.2,
+        type: "interior"
+      },
+      {
+        title: "Курсы по 3D-визуализации и художественному моделированию, 3D Club",
+        date: "январь-май 2021",
+        start: [2021, 1],
+        end: [2021, 6],
+        x: 3.0,
+        y: -4.5,
+        type: "learning"
+      },
+      {
+        title: "Конструктивные решения интерьерных столярных изделий, ресторан JAM, ООО Вензель",
+        date: "январь-сентябрь 2022",
+        start: [2022, 1],
+        end: [2022, 10],
+        x: -3.4,
+        y: -3.3,
+        type: "interior",
+        size: 1.12
+      },
+      {
+        title: "Конструктивные решения мебели для офиса ESKADRA, ТЦ Игнат, ООО Вензель",
+        date: "февраль-апрель 2022",
+        start: [2022, 2],
+        end: [2022, 5],
+        x: -3.5,
+        y: -3.8,
+        type: "interior"
+      },
+      {
+        title: "Проектирование и изготовление табурета для банного комплекса Акватория, ООО Вензель",
+        date: "февраль-март 2022",
+        start: [2022, 2],
+        end: [2022, 4],
+        x: 0.2,
+        y: -4.4,
+        type: "object"
+      },
+      {
+        title: "Проектирование винтовой лестницы на ул. Суворовская, ООО Вензель",
+        date: "апрель-июнь 2022",
+        start: [2022, 4],
+        end: [2022, 7],
+        x: -3.6,
+        y: -2.6,
+        type: "construction"
+      },
+      {
+        title: "Ресторанные шарнирные двери для банного комплекса Акватория, ООО Вензель",
+        date: "июнь-июль 2022",
+        start: [2022, 6],
+        end: [2022, 8],
+        x: -2.4,
+        y: -3.7,
+        type: "object"
+      },
+      {
+        title: "Резка на ЧПУ интерьерных и мебельных элементов в МФК Бурный, ООО Вензель",
+        date: "июль 2022",
+        start: [2022, 7],
+        end: [2022, 8],
+        x: -4.4,
+        y: -3.8,
+        type: "construction"
+      },
+      {
+        title: "Конструктивные решения для мебели в апартаменты ЖК Аквамарин, ООО Вензель",
+        date: "август-сентябрь 2022",
+        start: [2022, 8],
+        end: [2022, 10],
+        x: -3.2,
+        y: -3.8,
+        type: "interior"
+      },
+      {
+        title: "Классические стеновые панели на яхту, ООО Вензель",
+        date: "сентябрь-октябрь 2022",
+        start: [2022, 9],
+        end: [2022, 11],
+        x: -1.6,
+        y: -3.9,
+        type: "interior"
+      },
+      {
+        title: "Двухэтажный каркасный жилой дом 150 м2, разделы АР/КР",
+        date: "октябрь 2022 - январь 2023",
+        start: [2022, 10],
+        end: [2023, 2],
+        x: -2.1,
+        y: 0.5,
+        type: "architecture",
+        size: 1.1
+      },
+      {
+        title: "Дизайн выставочного пространства: японские фасады и ДПК, ДВФО-Строй",
+        date: "декабрь 2022 - февраль 2023",
+        start: [2022, 12],
+        end: [2023, 3],
+        x: 3.0,
+        y: -0.8,
+        type: "object"
+      },
+      {
+        title: "Дизайн экстерьера и визуализация здания смешанного назначения, ул. Лейтенанта Шмидта 20",
+        date: "март 2022 - март 2023",
+        start: [2022, 3],
+        end: [2023, 4],
+        x: 2.4,
+        y: 1.0,
+        type: "visual",
+        size: 1.2
+      },
+      {
+        title: "Проект одноэтажного жилого дома в СТ Пионер, раздел ЭП, Кодолов-групп",
+        date: "март 2023",
+        start: [2023, 3],
+        end: [2023, 4],
+        x: 0.0,
+        y: 0.1,
+        type: "architecture"
+      },
+      {
+        title: "Проект одноэтажного жилого дома в с. Прохладное, раздел АР, Кодолов-групп",
+        date: "март-апрель 2023",
+        start: [2023, 3],
+        end: [2023, 5],
+        x: -0.6,
+        y: 0.2,
+        type: "architecture"
+      },
+      {
+        title: "Проектирование одноэтажного жилого дома, о. Сахалин, совместно с Федором Чичковым",
+        date: "май-июнь 2023",
+        start: [2023, 5],
+        end: [2023, 7],
+        x: -0.6,
+        y: 0.3,
+        type: "architecture"
+      },
+      {
+        title: "Визуализация 10 домов из мини-бруса, совместно с Федором Чичковым",
+        date: "июль 2023",
+        start: [2023, 7],
+        end: [2023, 8],
+        x: 3.2,
+        y: 0.4,
+        type: "visual"
+      },
+      {
+        title: "CAD-моделирование классических стеновых панелей в музей керамики, совместно с Александром Пинчуком",
+        date: "июль 2023",
+        start: [2023, 7],
+        end: [2023, 8],
+        x: -3.6,
+        y: -3.6,
+        type: "interior"
+      },
+      {
+        title: "Мурал «Взгляд ребенка» около школы №38, Владивосток",
+        date: "август-сентябрь 2023",
+        start: [2023, 8],
+        end: [2023, 10],
+        x: 4.6,
+        y: 0.2,
+        type: "art"
+      },
+      {
+        title: "Проект озеленения ЖК Чайка, район Седанка",
+        date: "август-сентябрь 2023",
+        start: [2023, 8],
+        end: [2023, 10],
+        x: 3.0,
+        y: 4.4,
+        type: "urban",
+        size: 1.16
+      },
+      {
+        title: "Реконструкция жилого дома, Санкт-Петербург, разделы АР/КР, AxisProject",
+        date: "октябрь-ноябрь 2023",
+        start: [2023, 10],
+        end: [2023, 12],
+        x: -1.8,
+        y: 0.5,
+        type: "architecture"
+      },
+      {
+        title: "Визуализация 10 домов из мини-бруса, совместно с Федором Чичковым",
+        date: "октябрь 2023",
+        start: [2023, 10],
+        end: [2023, 11],
+        x: 3.2,
+        y: 0.4,
+        type: "visual"
+      },
+      {
+        title: "Конструктивные решения ресепшена в отель Тепло, Владивосток",
+        date: "декабрь 2023",
+        start: [2023, 12],
+        end: [2024, 1],
+        x: -3.2,
+        y: -3.7,
+        type: "interior"
+      },
+      {
+        title: "Эскизное проектирование коттеджного поселка Потапово около Горетово, Москва",
+        date: "ноябрь 2023 - январь 2024",
+        start: [2023, 11],
+        end: [2024, 2],
+        x: 2.4,
+        y: 4.1,
+        type: "urban",
+        size: 1.18
+      },
+      {
+        title: "Эскизное проектирование коворкинга 3130, 1000 м2, Фреш-плаза",
+        date: "январь-февраль 2024",
+        start: [2024, 1],
+        end: [2024, 3],
+        x: 2.4,
+        y: 1.3,
+        type: "architecture"
+      },
+      {
+        title: "Раздел КР для эркера существующего дома, Москва, Канстрой",
+        date: "март-апрель 2024",
+        start: [2024, 3],
+        end: [2024, 5],
+        x: -4.0,
+        y: -0.2,
+        type: "construction"
+      },
+      {
+        title: "Раздел ЭП на техническую постройку, Московская область, Канстрой",
+        date: "март-апрель 2024",
+        start: [2024, 3],
+        end: [2024, 5],
+        x: -1.8,
+        y: -0.1,
+        type: "architecture"
+      },
+      {
+        title: "Раздел АР жилого дома, о. Сахалин, совместно с Федором Чичковым",
+        date: "март-апрель 2024",
+        start: [2024, 3],
+        end: [2024, 5],
+        x: -0.8,
+        y: 0.3,
+        type: "architecture"
+      },
+      {
+        title: "Дизайн и конструктивные решения торгового стенда Woodenmap в Афимолл",
+        date: "май-июнь 2024",
+        start: [2024, 5],
+        end: [2024, 7],
+        x: 1.5,
+        y: -2.3,
+        type: "object"
+      },
+      {
+        title: "Двухэтажный каркасный жилой дом 140 м2, раздел КР, о. Русский",
+        date: "май-июнь 2024",
+        start: [2024, 5],
+        end: [2024, 7],
+        x: -3.0,
+        y: 0.4,
+        type: "construction"
+      },
+      {
+        title: "Эскизное проектирование серф-станции в пгт. Славянка",
+        date: "июнь-июль 2024",
+        start: [2024, 6],
+        end: [2024, 8],
+        x: 3.0,
+        y: 1.2,
+        type: "architecture"
+      },
+      {
+        title: "Разделы КМ/КД для беседки 50 м2, Зеленоград, Стройка в удовольствие",
+        date: "июнь-июль 2024",
+        start: [2024, 6],
+        end: [2024, 8],
+        x: -3.6,
+        y: -1.1,
+        type: "construction"
+      },
+      {
+        title: "Разделы КМ/КД для бионической беседки, Московская область",
+        date: "июль-август 2024",
+        start: [2024, 7],
+        end: [2024, 9],
+        x: 0.8,
+        y: -0.8,
+        type: "object"
+      },
+      {
+        title: "Дизайн и конструктивные решения BBQ-модуля, Стройка в удовольствие",
+        date: "сентябрь 2024",
+        start: [2024, 9],
+        end: [2024, 10],
+        x: 1.4,
+        y: -3.2,
+        type: "object"
+      },
+      {
+        title: "Эскизное проектирование торгового пространства Азбука пола, Владивосток",
+        date: "сентябрь-ноябрь 2024",
+        start: [2024, 9],
+        end: [2024, 12],
+        x: 2.8,
+        y: -1.5,
+        type: "object"
+      },
+      {
+        title: "Двухэтажный каркасный дом, разделы АР, ул. Лазурная",
+        date: "октябрь-ноябрь 2024",
+        start: [2024, 10],
+        end: [2024, 12],
+        x: -0.8,
+        y: 0.5,
+        type: "architecture"
+      },
+      {
+        title: "Проект МАФ по улице Невельского, ориентир школа №14, раздел КР",
+        date: "ноябрь-декабрь 2024",
+        start: [2024, 11],
+        end: [2025, 1],
+        x: -1.2,
+        y: 1.3,
+        type: "construction"
+      },
+      {
+        title: "Проект благоустройства Сопки Саперной, Владивосток",
+        date: "декабрь 2024 - январь 2025",
+        start: [2024, 12],
+        end: [2025, 2],
+        x: 3.6,
+        y: 5.0,
+        type: "urban",
+        size: 1.22
+      },
+      {
+        title: "Социальный проект «Стул приоритетов» с командой PRO жизнь",
+        date: "январь-февраль 2025",
+        start: [2025, 1],
+        end: [2025, 3],
+        x: 4.3,
+        y: -4.3,
+        type: "art"
+      },
+      {
+        title: "Проект благоустройства ЖК Нефрит, Владивосток",
+        date: "февраль-апрель 2025",
+        start: [2025, 2],
+        end: [2025, 5],
+        x: 3.2,
+        y: 4.6,
+        type: "urban",
+        size: 1.18
+      },
+      {
+        title: "Проект благоустройства Рыбного порта, ул. Березовая 25",
+        date: "апрель-июнь 2025",
+        start: [2025, 4],
+        end: [2025, 7],
+        x: 3.4,
+        y: 5.0,
+        type: "urban",
+        size: 1.2
+      },
+      {
+        title: "Проект благоустройства ЖК Исторический, 1-2 этап строительства",
+        date: "май-сентябрь 2025",
+        start: [2025, 5],
+        end: [2025, 10],
+        x: 3.0,
+        y: 4.7,
+        type: "urban",
+        size: 1.25
+      },
+      {
+        title: "Концепция гостиничного комплекса Томь, ул. Лесная, Владивосток",
+        date: "июнь 2025",
+        start: [2025, 6],
+        end: [2025, 7],
+        x: 2.8,
+        y: 2.8,
+        type: "architecture",
+        size: 1.14
+      },
+      {
+        title: "Проект благоустройства: дом блогера на ст. Весенняя",
+        date: "июль 2025",
+        start: [2025, 7],
+        end: [2025, 8],
+        x: 3.1,
+        y: 3.4,
+        type: "urban"
+      },
+      {
+        title: "Проект резиденции по ул. Басаргина",
+        date: "август-октябрь 2025",
+        start: [2025, 8],
+        end: [2025, 11],
+        x: 1.4,
+        y: 1.2,
+        type: "architecture"
+      },
+      {
+        title: "Проект гостевого дома, Москва, Стройка в удовольствие",
+        date: "сентябрь 2025",
+        start: [2025, 9],
+        end: [2025, 10],
+        x: -0.2,
+        y: 0.2,
+        type: "architecture"
+      },
+      {
+        title: "Проект производственного цеха на м. Голдобина",
+        date: "октябрь-ноябрь 2025",
+        start: [2025, 10],
+        end: [2025, 12],
+        x: -1.6,
+        y: 2.0,
+        type: "construction",
+        size: 1.12
+      },
+      {
+        title: "Проект апарт-отеля, Владивосток, пер. Краснознаменный 10",
+        date: "сентябрь 2025 - январь 2026",
+        start: [2025, 9],
+        end: [2026, 2],
+        x: 1.0,
+        y: 2.5,
+        type: "architecture",
+        size: 1.18
+      },
+      {
+        title: "Дизайн-проект жилого дома по ул. Паллады, премиальный сегмент",
+        date: "декабрь 2025 - февраль 2026",
+        start: [2025, 12],
+        end: [2026, 3],
+        x: 2.4,
+        y: -1.6,
+        type: "interior"
+      },
+      {
+        title: "Строительство, реставрация и приспособление здания апарт-отеля",
+        date: "декабрь 2025 - май 2026",
+        start: [2025, 12],
+        end: [2026, 6],
+        x: -2.2,
+        y: 2.6,
+        type: "construction",
+        ongoing: true,
+        size: 1.24
+      }
+    ];
+
+    const desktopCanvas = document.getElementById("scene");
+    const phoneCanvas = document.getElementById("phoneScene");
+    const desktopTooltip = document.getElementById("tooltip");
+    const phoneTooltip = document.getElementById("phoneTooltip");
+    const listNode = document.getElementById("projectList");
+    const shownCountNode = document.getElementById("shownCount");
+    const monthCountNode = document.getElementById("monthCount");
+    const activeCountNode = document.getElementById("activeCount");
+    const searchInput = document.getElementById("search");
+    const yearFilter = document.getElementById("yearFilter");
+    const typeFilter = document.getElementById("typeFilter");
+    const labelButtons = [
+      document.getElementById("labelsToggle"),
+      document.getElementById("phoneLabelsToggle")
+    ];
+    const resetButtons = [
+      document.getElementById("resetView"),
+      document.getElementById("phoneResetView")
+    ];
+    const viewModeButtons = Array.from(document.querySelectorAll("[data-view-mode]"));
+
+    const startYear = 2020;
+    const zScale = 0.18;
+    const monthNames = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+    const state = {
+      yaw: -0.72,
+      pitch: 0.58,
+      zoom: 1,
+      viewMode: "perspective",
+      showLabels: false,
+      selectedId: 58,
+      hoveredId: null,
+      mobileTipActive: false,
+      query: "",
+      year: "all",
+      type: "all",
+      dragging: false,
+      pointerX: 0,
+      pointerY: 0,
+      lastX: 0,
+      lastY: 0
+    };
+
+    let canvas = desktopCanvas;
+    let ctx = desktopCanvas.getContext("2d");
+    let activeView = null;
+    const views = [
+      {
+        name: "desktop",
+        canvas: desktopCanvas,
+        ctx: desktopCanvas.getContext("2d"),
+        tooltip: desktopTooltip,
+        centerX: 0.52,
+        centerY: 0.56,
+        focal: 1.52,
+        zoomScale: 1,
+        yawOffset: 0,
+        pitchOffset: 0,
+        gridStep: 1,
+        mobile: false
+      },
+      {
+        name: "phone",
+        canvas: phoneCanvas,
+        ctx: phoneCanvas.getContext("2d"),
+        tooltip: phoneTooltip,
+        centerX: 0.5,
+        centerY: 0.64,
+        focal: 1.18,
+        zoomScale: 0.78,
+        yawOffset: 0.34,
+        pitchOffset: -0.1,
+        gridStep: 1.4,
+        mobile: true
+      }
+    ];
+
+    function monthIndex(date) {
+      return (date[0] - startYear) * 12 + date[1] - 1;
+    }
+
+    function shortDateFromIndex(index) {
+      const year = startYear + Math.floor(index / 12);
+      const month = index % 12;
+      return `${monthNames[month]} ${year}`;
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function hashJitter(id) {
+      const angle = ((id * 137.508) % 360) * Math.PI / 180;
+      return {
+        x: Math.cos(angle) * 0.16,
+        y: Math.sin(angle) * 0.16
+      };
+    }
+
+    projects.forEach((project, index) => {
+      const id = index + 1;
+      const jitter = hashJitter(id);
+      project.id = id;
+      project.startIndex = monthIndex(project.start);
+      project.endIndex = monthIndex(project.end);
+      project.duration = Math.max(1, project.endIndex - project.startIndex);
+      project.z0 = project.startIndex * zScale;
+      project.z1 = project.endIndex * zScale;
+      project.cx = project.x + jitter.x;
+      project.cy = project.y + jitter.y;
+      project.color = categories[project.type].color;
+      project.category = categories[project.type].name;
+    });
+
+    const maxMonth = monthIndex([2026, 6]);
+    const zMax = maxMonth * zScale;
+    const target = { x: 0, y: 0, z: zMax * 0.47 };
+    const cameraDistance = 24;
+
+    const faceDefs = [
+      { indexes: [0, 1, 2, 3], shade: 0.48 },
+      { indexes: [4, 7, 6, 5], shade: 1.12 },
+      { indexes: [0, 4, 5, 1], shade: 0.84 },
+      { indexes: [1, 5, 6, 2], shade: 0.96 },
+      { indexes: [2, 6, 7, 3], shade: 0.74 },
+      { indexes: [3, 7, 4, 0], shade: 0.64 }
+    ];
+
+    const edgeDefs = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7]
+    ];
+
+    function setActiveView(view) {
+      activeView = view;
+      canvas = view.canvas;
+      ctx = view.ctx;
+    }
+
+    function resizeView(view) {
+      setActiveView(view);
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    function resizeCanvas() {
+      views.forEach(resizeView);
+      render();
+    }
+
+    function getCanvasSize() {
+      const ratio = window.devicePixelRatio || 1;
+      return {
+        width: canvas.width / ratio,
+        height: canvas.height / ratio
+      };
+    }
+
+    function getViewAngles() {
+      if (state.viewMode === "isometric") {
+        return {
+          yaw: state.yaw + (activeView?.yawOffset ?? 0),
+          pitch: Math.atan(1 / Math.sqrt(2))
+        };
+      }
+
+      return {
+        yaw: state.yaw + (activeView?.yawOffset ?? 0),
+        pitch: clamp(state.pitch + (activeView?.pitchOffset ?? 0), -0.08, 1.08)
+      };
+    }
+
+    function orthographicScale(size, mode = state.viewMode) {
+      const base = activeView?.mobile ? 0.058 : 0.064;
+      const modeScale = mode === "side" ? 0.92 : 1;
+      return Math.min(size.width, size.height) * base * state.zoom * (activeView?.zoomScale ?? 1) * modeScale;
+    }
+
+    function rotateWorld(point) {
+      const x = point.x - target.x;
+      const y = point.y - target.y;
+      const z = point.z - target.z;
+      const { yaw, pitch } = getViewAngles();
+      const cy = Math.cos(yaw);
+      const sy = Math.sin(yaw);
+      const cp = Math.cos(pitch);
+      const sp = Math.sin(pitch);
+
+      const rx = x * cy - y * sy;
+      const ry = x * sy + y * cy;
+      const rz = z;
+      const py = ry * cp - rz * sp;
+      const pz = ry * sp + rz * cp;
+      return { x: rx, y: py, z: pz };
+    }
+
+    function projectPoint(point) {
+      const size = getCanvasSize();
+
+      if (state.viewMode === "top") {
+        const scale = orthographicScale(size, "top");
+        return {
+          x: size.width * (activeView?.centerX ?? 0.52) + (point.x - target.x) * scale,
+          y: size.height * (activeView?.mobile ? 0.53 : 0.52) - (point.y - target.y) * scale,
+          depth: cameraDistance - point.z,
+          scale
+        };
+      }
+
+      if (state.viewMode === "side") {
+        const scale = orthographicScale(size, "side");
+        return {
+          x: size.width * (activeView?.centerX ?? 0.52) + (point.x - target.x) * scale,
+          y: size.height * (activeView?.mobile ? 0.86 : 0.84) - point.z * scale,
+          depth: cameraDistance + point.y,
+          scale
+        };
+      }
+
+      const rotated = rotateWorld(point);
+      const depth = cameraDistance + rotated.y;
+
+      if (state.viewMode === "isometric") {
+        const scale = orthographicScale(size, "isometric");
+        return {
+          x: size.width * (activeView?.centerX ?? 0.52) + rotated.x * scale,
+          y: size.height * (activeView?.centerY ?? 0.56) - rotated.z * scale,
+          depth,
+          scale
+        };
+      }
+
+      const focal = Math.min(size.width, size.height) * (activeView?.focal ?? 1.52) * state.zoom * (activeView?.zoomScale ?? 1);
+      const scale = focal / Math.max(3, depth);
+      return {
+        x: size.width * (activeView?.centerX ?? 0.52) + rotated.x * scale,
+        y: size.height * (activeView?.centerY ?? 0.56) - rotated.z * scale,
+        depth,
+        scale
+      };
+    }
+
+    function hexToRgb(hex) {
+      const normalized = hex.replace("#", "");
+      return {
+        r: parseInt(normalized.slice(0, 2), 16),
+        g: parseInt(normalized.slice(2, 4), 16),
+        b: parseInt(normalized.slice(4, 6), 16)
+      };
+    }
+
+    function tone(hex, shade, alpha) {
+      const rgb = hexToRgb(hex);
+      const r = clamp(Math.round(rgb.r * shade), 0, 255);
+      const g = clamp(Math.round(rgb.g * shade), 0, 255);
+      const b = clamp(Math.round(rgb.b * shade), 0, 255);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function line3d(a, b, color, width = 1, dash = []) {
+      const pa = projectPoint(a);
+      const pb = projectPoint(b);
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash(dash);
+      ctx.lineWidth = width;
+      ctx.strokeStyle = color;
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function label3d(text, point, options = {}) {
+      const p = projectPoint(point);
+      const padX = options.padX ?? 7;
+      const padY = options.padY ?? 4;
+      const fontSize = options.fontSize ?? 12;
+      ctx.save();
+      ctx.font = `${options.weight ?? 650} ${fontSize}px Inter, system-ui, sans-serif`;
+      const metrics = ctx.measureText(text);
+      const width = metrics.width + padX * 2;
+      const height = fontSize + padY * 2;
+      let x = p.x + (options.dx ?? 0);
+      let y = p.y + (options.dy ?? 0);
+      const size = getCanvasSize();
+      const bottomSafe = activeView?.mobile ? 126 : 78;
+      x = clamp(x, width / 2 + 8, size.width - width / 2 - 8);
+      y = clamp(y, height / 2 + 8, size.height - height / 2 - bottomSafe);
+      ctx.fillStyle = options.bg ?? "rgba(255, 255, 255, 0.72)";
+      ctx.strokeStyle = options.border ?? "rgba(255, 255, 255, 0.86)";
+      ctx.lineWidth = 1;
+      roundedRect(x - width / 2, y - height / 2, width, height, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = options.color ?? "rgba(17, 17, 17, 0.82)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    function roundedRect(x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + width - r, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+      ctx.lineTo(x + width, y + height - r);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+      ctx.lineTo(x + r, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function getVisibleProjects() {
+      const q = state.query.trim().toLowerCase();
+      return projects.filter((project) => {
+        if (state.type !== "all" && project.type !== state.type) {
+          return false;
+        }
+        if (state.year !== "all") {
+          const year = Number(state.year);
+          const yearStart = monthIndex([year, 1]);
+          const yearEnd = monthIndex([year + 1, 1]);
+          if (project.endIndex <= yearStart || project.startIndex >= yearEnd) {
+            return false;
+          }
+        }
+        if (q) {
+          const haystack = `${project.title} ${project.date} ${project.category}`.toLowerCase();
+          return haystack.includes(q);
+        }
+        return true;
+      });
+    }
+
+    function boxVertices(project) {
+      const base = (0.42 + Math.sqrt(project.duration) * 0.065) * (project.size ?? 1);
+      const w = clamp(base, 0.42, 1.05);
+      const d = clamp(base * 0.92, 0.38, 0.98);
+      const x = project.cx;
+      const y = project.cy;
+      const z0 = project.z0;
+      const z1 = project.z1;
+      return [
+        { x: x - w / 2, y: y - d / 2, z: z0 },
+        { x: x + w / 2, y: y - d / 2, z: z0 },
+        { x: x + w / 2, y: y + d / 2, z: z0 },
+        { x: x - w / 2, y: y + d / 2, z: z0 },
+        { x: x - w / 2, y: y - d / 2, z: z1 },
+        { x: x + w / 2, y: y - d / 2, z: z1 },
+        { x: x + w / 2, y: y + d / 2, z: z1 },
+        { x: x - w / 2, y: y + d / 2, z: z1 }
+      ];
+    }
+
+    function drawBackground() {
+      const size = getCanvasSize();
+      const gradient = ctx.createLinearGradient(0, 0, size.width, size.height);
+      gradient.addColorStop(0, "#ecebe5");
+      gradient.addColorStop(0.56, "#d8d6cf");
+      gradient.addColorStop(1, "#b8b5ad");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, size.width, size.height);
+
+      ctx.save();
+      ctx.globalAlpha = activeView?.mobile ? 0.18 : 0.25;
+      const step = activeView?.gridStep ?? 1;
+      for (let x = -5.6; x <= 5.6; x += step) {
+        line3d({ x, y: -5.5, z: 0 }, { x, y: 5.5, z: 0 }, "rgba(17, 17, 17, 0.16)", 1);
+      }
+      for (let y = -5.6; y <= 5.6; y += step) {
+        line3d({ x: -5.5, y, z: 0 }, { x: 5.5, y, z: 0 }, "rgba(17, 17, 17, 0.16)", 1);
+      }
+      ctx.restore();
+    }
+
+    function drawAxes() {
+      const isPhone = activeView?.mobile;
+      const mode = state.viewMode;
+
+      if (mode === "top") {
+        line3d({ x: -5.8, y: 0, z: 0 }, { x: 5.8, y: 0, z: 0 }, "rgba(255, 61, 0, 0.72)", 2);
+        line3d({ x: 0, y: -5.8, z: 0 }, { x: 0, y: 5.8, z: 0 }, "rgba(17, 17, 17, 0.42)", 2);
+        label3d(isPhone ? "X+" : "творческий", { x: 5.95, y: 0, z: 0 }, { color: "#ffffff", bg: "rgba(255, 61, 0, 0.92)", dx: 8, fontSize: isPhone ? 10 : 12 });
+        label3d(isPhone ? "X-" : "технический", { x: -5.95, y: 0, z: 0 }, { color: "#ffffff", bg: "rgba(255, 61, 0, 0.92)", dx: -10, fontSize: isPhone ? 10 : 12 });
+        label3d(isPhone ? "Y+" : "большой масштаб", { x: 0, y: 5.95, z: 0 }, { color: "rgba(17, 17, 17, 0.86)", bg: "rgba(255, 255, 255, 0.78)", dy: -6, fontSize: isPhone ? 10 : 12 });
+        label3d(isPhone ? "Y-" : "малый масштаб", { x: 0, y: -5.95, z: 0 }, { color: "rgba(17, 17, 17, 0.86)", bg: "rgba(255, 255, 255, 0.78)", dy: 6, fontSize: isPhone ? 10 : 12 });
+        label3d("вид сверху", { x: 0, y: 0, z: zMax + 1.1 }, { color: "rgba(17, 17, 17, 0.76)", bg: "rgba(255, 255, 255, 0.62)", dy: isPhone ? 140 : 180, fontSize: isPhone ? 10 : 11 });
+        return;
+      }
+
+      if (mode === "side") {
+        line3d({ x: -5.8, y: 0, z: 0 }, { x: 5.8, y: 0, z: 0 }, "rgba(255, 61, 0, 0.72)", 2);
+        line3d({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: zMax + 0.8 }, "rgba(17, 17, 17, 0.5)", 2);
+        label3d(isPhone ? "X+" : "творческий", { x: 5.95, y: 0, z: 0 }, { color: "#ffffff", bg: "rgba(255, 61, 0, 0.92)", dx: 8, fontSize: isPhone ? 10 : 12 });
+        label3d(isPhone ? "X-" : "технический", { x: -5.95, y: 0, z: 0 }, { color: "#ffffff", bg: "rgba(255, 61, 0, 0.92)", dx: -10, fontSize: isPhone ? 10 : 12 });
+        label3d(isPhone ? "Z" : "время", { x: 0, y: 0, z: zMax + 1.1 }, { color: "rgba(17, 17, 17, 0.86)", bg: "rgba(255, 255, 255, 0.62)", dy: -8, fontSize: isPhone ? 10 : 12 });
+
+        for (let year = 2020; year <= 2026; year += 1) {
+          const zi = monthIndex([year, 1]) * zScale;
+          if (zi > zMax + 0.001) {
+            continue;
+          }
+          line3d({ x: -5.5, y: 0, z: zi }, { x: 5.5, y: 0, z: zi }, "rgba(17, 17, 17, 0.07)", 1);
+          line3d({ x: -0.18, y: 0, z: zi }, { x: 0.18, y: 0, z: zi }, "rgba(17, 17, 17, 0.42)", 1.5);
+          label3d(String(year), { x: 0.42, y: 0, z: zi }, {
+            color: "rgba(17, 17, 17, 0.78)",
+            bg: "rgba(255, 255, 255, 0.62)",
+            fontSize: isPhone ? 10 : 11,
+            dx: isPhone ? 12 : 16
+          });
+        }
+        return;
+      }
+
+      line3d({ x: -5.8, y: 0, z: 0 }, { x: 5.8, y: 0, z: 0 }, "rgba(255, 61, 0, 0.72)", 2);
+      line3d({ x: 0, y: -5.8, z: 0 }, { x: 0, y: 5.8, z: 0 }, "rgba(17, 17, 17, 0.42)", 2);
+      line3d({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: zMax + 0.8 }, "rgba(17, 17, 17, 0.5)", 2);
+
+      label3d(isPhone ? "X+" : "творческий", { x: 5.95, y: 0, z: 0 }, { color: "#ffffff", bg: "rgba(255, 61, 0, 0.92)", dx: 8, fontSize: isPhone ? 10 : 12 });
+      label3d(isPhone ? "X-" : "технический", { x: -5.95, y: 0, z: 0 }, { color: "#ffffff", bg: "rgba(255, 61, 0, 0.92)", dx: -10, fontSize: isPhone ? 10 : 12 });
+      label3d(isPhone ? "Y+" : "большой масштаб", { x: 0, y: 5.95, z: 0 }, { color: "rgba(17, 17, 17, 0.86)", bg: "rgba(255, 255, 255, 0.78)", dy: -6, fontSize: isPhone ? 10 : 12 });
+      label3d(isPhone ? "Y-" : "малый масштаб", { x: 0, y: -5.95, z: 0 }, { color: "rgba(17, 17, 17, 0.86)", bg: "rgba(255, 255, 255, 0.78)", dy: 6, fontSize: isPhone ? 10 : 12 });
+      label3d(isPhone ? "Z" : "время", { x: 0, y: 0, z: zMax + 1.1 }, { color: "rgba(17, 17, 17, 0.86)", bg: "rgba(255, 255, 255, 0.62)", dy: -8, fontSize: isPhone ? 10 : 12 });
+
+      for (let year = 2020; year <= 2026; year += 1) {
+        const zi = monthIndex([year, 1]) * zScale;
+        if (zi > zMax + 0.001) {
+          continue;
+        }
+        line3d({ x: -0.22, y: 0, z: zi }, { x: 0.22, y: 0, z: zi }, "rgba(17, 17, 17, 0.42)", 1.5);
+        line3d({ x: -5.5, y: -5.5, z: zi }, { x: 5.5, y: -5.5, z: zi }, "rgba(17, 17, 17, 0.055)", 1);
+        line3d({ x: -5.5, y: 5.5, z: zi }, { x: 5.5, y: 5.5, z: zi }, "rgba(17, 17, 17, 0.055)", 1);
+        label3d(String(year), { x: 0.42, y: 0, z: zi }, {
+          color: "rgba(17, 17, 17, 0.78)",
+          bg: "rgba(255, 255, 255, 0.62)",
+          fontSize: isPhone ? 10 : 11,
+          dx: isPhone ? 12 : 16
+        });
+      }
+    }
+
+    function collectFaces(projectsToDraw) {
+      const faces = [];
+      projectsToDraw.forEach((project) => {
+        const vertices = boxVertices(project);
+        const projected = vertices.map(projectPoint);
+        const isActive = project.id === state.selectedId || project.id === state.hoveredId;
+        const alpha = isActive ? 0.78 : 0.54;
+        faceDefs.forEach((face) => {
+          const points = face.indexes.map((index) => projected[index]);
+          const avgDepth = points.reduce((sum, point) => sum + point.depth, 0) / points.length;
+          faces.push({
+            project,
+            points,
+            depth: avgDepth,
+            color: tone(project.color, face.shade, alpha)
+          });
+        });
+      });
+      faces.sort((a, b) => b.depth - a.depth);
+      return faces;
+    }
+
+    function drawProjects(projectsToDraw) {
+      const faces = collectFaces(projectsToDraw);
+      faces.forEach((face) => {
+        ctx.beginPath();
+        face.points.forEach((point, index) => {
+          if (index === 0) {
+            ctx.moveTo(point.x, point.y);
+          } else {
+            ctx.lineTo(point.x, point.y);
+          }
+        });
+        ctx.closePath();
+        ctx.fillStyle = face.color;
+        ctx.strokeStyle = tone(face.project.color, 1.24, 0.24);
+        ctx.lineWidth = 0.7;
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      projectsToDraw.forEach((project) => {
+        if (project.id === state.selectedId || project.id === state.hoveredId) {
+          drawProjectOutline(project, project.id === state.selectedId ? "#111111" : project.color);
+        }
+      });
+    }
+
+    function drawProjectOutline(project, color) {
+      const vertices = boxVertices(project).map(projectPoint);
+      ctx.save();
+      ctx.lineWidth = project.id === state.selectedId ? 2.2 : 1.4;
+      ctx.strokeStyle = color === "#111111" ? "rgba(17, 17, 17, 0.86)" : tone(color, 1.2, 0.82);
+      edgeDefs.forEach((edge) => {
+        const a = vertices[edge[0]];
+        const b = vertices[edge[1]];
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawProjectLabels(projectsToDraw) {
+      const important = projectsToDraw
+        .filter((project) => state.showLabels || project.id === state.selectedId || project.id === state.hoveredId)
+        .sort((a, b) => b.duration - a.duration);
+
+      important.forEach((project) => {
+        const selected = project.id === state.selectedId || project.id === state.hoveredId;
+        if (!selected && !state.showLabels) {
+          return;
+        }
+        const labelLimit = activeView?.mobile ? 22 : 31;
+        const text = project.title.length > labelLimit ? `${project.title.slice(0, labelLimit - 1)}...` : project.title;
+        label3d(text, { x: project.cx, y: project.cy, z: project.z1 + 0.24 }, {
+          fontSize: activeView?.mobile ? 10 : (selected ? 12 : 10),
+          bg: selected ? "rgba(255, 255, 255, 0.82)" : "rgba(255, 255, 255, 0.58)",
+          color: "rgba(17, 17, 17, 0.86)",
+          border: selected ? tone(project.color, 1.15, 0.65) : "rgba(255, 255, 255, 0.72)"
+        });
+      });
+    }
+
+    function drawNowMarker() {
+      if (state.viewMode === "top") {
+        return;
+      }
+      const nowIndex = monthIndex([2026, 5]);
+      const z = nowIndex * zScale + 0.5 * zScale;
+      line3d({ x: -5.4, y: 5.4, z }, { x: 5.4, y: 5.4, z }, "rgba(17, 17, 17, 0.16)", 1, [5, 7]);
+      label3d("май 2026", { x: 5.55, y: 5.4, z }, {
+        fontSize: 11,
+        color: "rgba(17, 17, 17, 0.72)",
+        bg: "rgba(255, 255, 255, 0.62)"
+      });
+    }
+
+    function render(viewToRender = null) {
+      const targets = viewToRender ? [viewToRender] : views;
+      targets.forEach((view) => renderView(view));
+    }
+
+    function renderView(view) {
+      setActiveView(view);
+      const rect = canvas.getBoundingClientRect();
+      if (!ctx || rect.width < 2 || rect.height < 2) {
+        if (view.tooltip) {
+          view.tooltip.hidden = true;
+        }
+        return;
+      }
+      const visible = getVisibleProjects();
+      drawBackground();
+      drawAxes();
+      drawNowMarker();
+      drawProjects(visible);
+      drawProjectLabels(visible);
+      updateTooltip();
+    }
+
+    function pickProject(x, y) {
+      let best = null;
+      let bestDistance = Infinity;
+      getVisibleProjects().forEach((project) => {
+        const p = projectPoint({ x: project.cx, y: project.cy, z: (project.z0 + project.z1) / 2 });
+        const dist = Math.hypot(p.x - x, p.y - y);
+        const threshold = clamp(22 + project.duration * 1.6, 26, 54);
+        if (dist < threshold && dist < bestDistance) {
+          best = project;
+          bestDistance = dist;
+        }
+      });
+      return best;
+    }
+
+    function updateTooltip() {
+      const tooltip = activeView?.tooltip;
+      const projectId = state.hoveredId || (activeView?.mobile && state.mobileTipActive ? state.selectedId : null);
+      const project = getVisibleProjects().find((item) => item.id === projectId);
+      if (!tooltip || !project || state.dragging) {
+        tooltip.hidden = true;
+        return;
+      }
+      tooltip.hidden = false;
+      if (!activeView?.mobile) {
+        tooltip.style.left = `${Math.min(state.pointerX + 16, window.innerWidth - 340)}px`;
+        tooltip.style.top = `${Math.max(14, state.pointerY + 16)}px`;
+      }
+      tooltip.innerHTML = `
+        <strong>${escapeHtml(project.title)}</strong>
+        <span>${escapeHtml(project.date)} · ${project.duration} мес. · ${escapeHtml(project.category)}</span>
+        <span>X ${project.x > 0 ? "+" : ""}${project.x.toFixed(1)}, Y ${project.y > 0 ? "+" : ""}${project.y.toFixed(1)}</span>
+      `;
+    }
+
+    function renderList() {
+      const visible = getVisibleProjects().sort((a, b) => a.startIndex - b.startIndex || a.id - b.id);
+      shownCountNode.textContent = visible.length;
+      monthCountNode.textContent = visible.reduce((sum, project) => sum + project.duration, 0);
+      activeCountNode.textContent = visible.filter((project) => project.ongoing).length;
+
+      if (!visible.length) {
+        listNode.innerHTML = '<div class="empty">Ничего не найдено</div>';
+        return;
+      }
+
+      listNode.innerHTML = visible.map((project) => `
+        <button
+          class="project-item"
+          type="button"
+          data-id="${project.id}"
+          style="border-left-color: ${project.color};"
+          aria-current="${project.id === state.selectedId ? "true" : "false"}"
+        >
+          <strong>${escapeHtml(project.title)}</strong>
+          <span>${escapeHtml(project.date)} · ${project.duration} мес. · ${escapeHtml(project.category)}</span>
+          <span>X ${project.x > 0 ? "+" : ""}${project.x.toFixed(1)} · Y ${project.y > 0 ? "+" : ""}${project.y.toFixed(1)} · ${shortDateFromIndex(project.startIndex)}</span>
+        </button>
+      `).join("");
+
+      listNode.querySelectorAll("[data-id]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.selectedId = Number(button.dataset.id);
+          state.mobileTipActive = true;
+          renderList();
+          render();
+        });
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function syncViewModeButtons() {
+      viewModeButtons.forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.viewMode === state.viewMode));
+      });
+    }
+
+    function attachCanvasInteractions(view) {
+      view.canvas.addEventListener("pointerdown", (event) => {
+        setActiveView(view);
+        state.dragging = true;
+        state.lastX = event.clientX;
+        state.lastY = event.clientY;
+        view.canvas.setPointerCapture(event.pointerId);
+        if (view.tooltip) {
+          view.tooltip.hidden = true;
+        }
+      });
+
+      view.canvas.addEventListener("pointermove", (event) => {
+        setActiveView(view);
+        state.pointerX = event.clientX;
+        state.pointerY = event.clientY;
+        if (state.dragging) {
+          const dx = event.clientX - state.lastX;
+          const dy = event.clientY - state.lastY;
+          const rotateSpeed = view.mobile ? 0.0075 : 0.006;
+          state.yaw += dx * rotateSpeed;
+          state.pitch = clamp(state.pitch + dy * 0.0048, -0.08, 1.08);
+          state.lastX = event.clientX;
+          state.lastY = event.clientY;
+          render();
+          return;
+        }
+        const rect = view.canvas.getBoundingClientRect();
+        const hit = pickProject(event.clientX - rect.left, event.clientY - rect.top);
+        const nextId = hit ? hit.id : null;
+        if (nextId !== state.hoveredId) {
+          state.hoveredId = nextId;
+          render();
+        } else {
+          updateTooltip();
+        }
+      });
+
+      view.canvas.addEventListener("pointerup", (event) => {
+        setActiveView(view);
+        state.dragging = false;
+        view.canvas.releasePointerCapture(event.pointerId);
+        render();
+      });
+
+      view.canvas.addEventListener("pointerleave", () => {
+        setActiveView(view);
+        state.hoveredId = null;
+        state.dragging = false;
+        if (view.tooltip) {
+          view.tooltip.hidden = true;
+        }
+        render();
+      });
+
+      view.canvas.addEventListener("click", (event) => {
+        setActiveView(view);
+        const rect = view.canvas.getBoundingClientRect();
+        const hit = pickProject(event.clientX - rect.left, event.clientY - rect.top);
+        if (hit) {
+          state.selectedId = hit.id;
+          state.mobileTipActive = view.mobile ? true : state.mobileTipActive;
+          state.hoveredId = view.mobile ? hit.id : state.hoveredId;
+          renderList();
+          render();
+        }
+      });
+
+      view.canvas.addEventListener("wheel", (event) => {
+        setActiveView(view);
+        event.preventDefault();
+        const factor = event.deltaY < 0 ? 1.08 : 0.92;
+        state.zoom = clamp(state.zoom * factor, 0.62, 1.85);
+        render();
+      }, { passive: false });
+    }
+
+    views.forEach(attachCanvasInteractions);
+
+    viewModeButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        state.viewMode = button.dataset.viewMode;
+        state.hoveredId = null;
+        syncViewModeButtons();
+        render();
+      });
+    });
+
+    searchInput.addEventListener("input", () => {
+      state.query = searchInput.value;
+      renderList();
+      render();
+    });
+
+    yearFilter.addEventListener("change", () => {
+      state.year = yearFilter.value;
+      renderList();
+      render();
+    });
+
+    typeFilter.addEventListener("change", () => {
+      state.type = typeFilter.value;
+      renderList();
+      render();
+    });
+
+    labelButtons.forEach((button) => button.addEventListener("click", () => {
+      state.showLabels = !state.showLabels;
+      labelButtons.forEach((item) => {
+        item.setAttribute("aria-pressed", String(state.showLabels));
+        item.title = state.showLabels ? "Скрыть подписи" : "Показать подписи";
+      });
+      render();
+    }));
+
+    resetButtons.forEach((button) => button.addEventListener("click", () => {
+      state.yaw = -0.72;
+      state.pitch = 0.58;
+      state.zoom = 1;
+      render();
+    }));
+
+    window.addEventListener("resize", resizeCanvas);
+
+    window.__projectGraph = {
+      projects,
+      getVisibleProjects,
+      state
+    };
+
+    syncViewModeButtons();
+    resizeCanvas();
+    renderList();
+    window.addEventListener("load", resizeCanvas);
+    requestAnimationFrame(resizeCanvas);
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(resizeCanvas);
+    }
+  </script>
+</body>
+</html>

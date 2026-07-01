@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f1ed">
+  <meta name="description" content="Белый отдел — B2B-проектирование, проектная мощность в аренду, СМР и бизнес-автоматизация.">
+  <title>Белый отдел — проектная мощность для бизнеса</title>
+  <style>
+    :root{--ink:#151515;--muted:#686864;--paper:#f2f1ed;--card:#fbfaf6;--line:#d8d6cf;--accent:#bcff2e}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif}
+    a{color:inherit;text-decoration:none}.wrap{width:min(1180px,calc(100% - 40px));margin:auto}.nav{display:flex;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line)}
+    .logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;letter-spacing:-.04em}.mark{width:18px;height:18px;border:2px solid var(--ink);border-radius:50%;position:relative}.mark:after{content:"";position:absolute;width:7px;height:7px;background:var(--accent);border-radius:50%;right:-4px;top:-4px}
+    .menu{display:flex;align-items:center;gap:28px;font-size:13px;font-weight:700}.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:1px solid var(--ink);border-radius:99px;font-weight:750;transition:.2s}.button:hover{background:var(--ink);color:var(--paper)}.button.dark{background:var(--ink);color:#fff}.button.dark:hover{background:transparent;color:var(--ink)}
+    .hero{min-height:670px;display:grid;grid-template-columns:1.55fr .8fr;gap:40px;padding:72px 0 38px;border-bottom:1px solid var(--line)}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+    h1{font-size:clamp(58px,10vw,126px);font-weight:500;line-height:.84;letter-spacing:-.085em;margin:28px 0 30px}.hero-copy{max-width:660px;font-size:clamp(18px,2vw,24px);line-height:1.25;letter-spacing:-.035em}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:34px}
+    .hero-side{display:flex;flex-direction:column;justify-content:flex-end}.side-card{border-top:1px solid var(--ink);padding:16px 0 20px;display:grid;grid-template-columns:42px 1fr;gap:14px}.side-card span{font-size:12px;color:var(--muted)}.side-card b{font-size:17px;line-height:1.2}
+    section{padding:92px 0;border-bottom:1px solid var(--line)}.section-head{display:grid;grid-template-columns:1fr 2fr;gap:30px;margin-bottom:42px}.section-head h2{font-size:clamp(34px,5vw,64px);line-height:.95;letter-spacing:-.06em;font-weight:500;margin:0}.section-head p{max-width:650px;color:var(--muted);font-size:18px;margin:4px 0 0}
+    .services{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid var(--ink)}.service{min-height:260px;padding:24px 30px 30px 0;border-bottom:1px solid var(--line)}.service:nth-child(odd){border-right:1px solid var(--line)}.service:nth-child(even){padding-left:30px}.num{font-size:12px;color:var(--muted)}.service h3{font-size:30px;line-height:1;letter-spacing:-.055em;margin:52px 0 14px}.service p{max-width:430px;color:var(--muted);margin:0}
+    .process{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;min-height:230px;display:flex;flex-direction:column}.step strong{font-size:42px;font-weight:500;letter-spacing:-.07em}.step h3{font-size:18px;margin:auto 0 8px}.step p{font-size:14px;color:var(--muted);margin:0}
+    .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tool{min-height:250px;background:var(--ink);color:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column}.tool.featured{background:var(--accent);color:var(--ink)}.tool .tag{align-self:flex-start;border:1px solid #ffffff4d;border-radius:99px;padding:5px 9px;font-size:11px}.tool.featured .tag{border-color:#1515154d}.tool h3{font-size:25px;line-height:1.05;letter-spacing:-.045em;margin:auto 0 10px}.tool p{font-size:14px;color:#bdbdb8;margin:0}.tool.featured p{color:#43433f}.tool .arrow{font-size:25px;margin-top:20px}
+    .contact{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px;align-items:start}.contact h2{font-size:clamp(54px,8vw,96px);line-height:.84;letter-spacing:-.08em;font-weight:500;margin:0}.contact-intro p{color:var(--muted);max-width:430px;margin:26px 0 0}.contact-form{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:16px/1.4 Arial,Helvetica,sans-serif;padding:14px 15px;outline:none}.field textarea{min-height:145px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ink)}.consent{grid-column:1/-1;display:flex;align-items:flex-start;gap:10px;color:var(--muted);font-size:12px}.consent input{margin-top:2px}.form-actions{grid-column:1/-1;display:flex;align-items:center;gap:15px;flex-wrap:wrap}.form-actions button{cursor:pointer;font-size:15px}.form-status{font-size:14px;color:var(--muted)}.form-status.success{color:#277300}.form-status.error{color:#a12618}.hp{position:absolute;left:-9999px}
+    footer{display:flex;justify-content:space-between;gap:20px;padding:24px 0 34px;color:var(--muted);font-size:12px}
+    @media(max-width:800px){.wrap{width:min(100% - 28px,1180px)}.menu a:not(.button){display:none}.nav{padding:18px 0}.hero{min-height:auto;grid-template-columns:1fr;padding:50px 0 28px}.hero-side{margin-top:30px}.section-head,.contact{grid-template-columns:1fr}.services,.process,.tools,.contact-form{grid-template-columns:1fr}.service:nth-child(odd){border-right:0}.service:nth-child(even){padding-left:0}.service{min-height:220px}.process{gap:8px}.step{min-height:190px}section{padding:68px 0}.contact{gap:42px}.field.full,.consent,.form-actions{grid-column:1}footer{flex-direction:column}}
+  </style>
+</head>
+<body>
+<header class="wrap">
+  <nav class="nav">
+    <a class="logo" href="/"><span class="mark"></span>Белый отдел</a>
+    <div class="menu">
+      <a href="/portfolio/">Портфолио</a>
+      <a href="#services">Услуги</a>
+      <a href="#process">Подход</a>
+      <a href="#calculators">Калькуляторы</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <div class="eyebrow">B2B · Проектирование · Реализация</div>
+      <h1>Белый<br>отдел</h1>
+      <div class="hero-copy">Подключаем проектную мощность к бизнесу: от отдельных специалистов и разделов до комплексного проектирования, автоматизации и реализации.</div>
+      <div class="hero-actions"><a class="button dark" href="#contact">Поставить задачу</a><a class="button" href="#services">Что мы делаем</a></div>
+    </div>
+    <aside class="hero-side">
+      <div class="side-card"><span>01</span><b>Усиливаем проектные команды без расширения штата</b></div>
+      <div class="side-card"><span>02</span><b>Берём ответственность за результат и сроки</b></div>
+      <div class="side-card"><span>03</span><b>Соединяем проектирование, стройку и процессы</b></div>
+    </aside>
+  </div>
+
+  <section id="services"><div class="wrap">
+    <div class="section-head"><div class="eyebrow">Направления</div><div><h2>Работаем как внешний производственный отдел</h2><p>Подключаемся в нужном объёме: закрываем дефицит специалистов, берём отдельный этап или ведём задачу целиком.</p></div></div>
+    <div class="services">
+      <article class="service"><div class="num">01</div><h3>B2B-проектирование</h3><p>Разработка проектной и рабочей документации для архитектурных бюро, девелоперов, генпроектировщиков и подрядчиков.</p></article>
+      <article class="service"><div class="num">02</div><h3>Проектная мощность в аренду</h3><p>Специалисты и команды под текущую загрузку: быстрое подключение без долгого найма и постоянных расходов.</p></article>
+      <article class="service"><div class="num">03</div><h3>Строительно-монтажные работы</h3><p>Переход от документации к реализации: организация и сопровождение СМР с контролем соответствия проекту.</p></article>
+      <article class="service"><div class="num">04</div><h3>Бизнес-автоматизация</h3><p>Автоматизируем расчёты, документооборот и повторяющиеся операции, внедряем BIM-технологии и организуем совместную работу над проектами.</p></article>
+    </div>
+  </div></section>
+
+  <section id="process"><div class="wrap">
+    <div class="section-head"><div class="eyebrow">Подход</div><div><h2>Прозрачный процесс без лишней бюрократии</h2><p>Фиксируем задачу и границы ответственности, собираем подходящую команду и управляем производством до выдачи результата.</p></div></div>
+    <div class="process">
+      <article class="step"><strong>01</strong><h3>Погружаемся</h3><p>Разбираем исходные данные, требования, сроки и риски.</p></article>
+      <article class="step"><strong>02</strong><h3>Формируем команду</h3><p>Подключаем нужных специалистов и определяем точки контроля.</p></article>
+      <article class="step"><strong>03</strong><h3>Производим</h3><p>Ведём работу итерациями и показываем промежуточный результат.</p></article>
+      <article class="step"><strong>04</strong><h3>Передаём результат</h3><p>Проверяем комплектность и сопровождаем внедрение или реализацию.</p></article>
+    </div>
+  </div></section>
+
+  <section id="calculators"><div class="wrap">
+    <div class="section-head"><div class="eyebrow">Инструменты</div><div><h2>Открытые калькуляторы стоимости</h2><p>Быстрая предварительная оценка проектных работ по актуальным сборникам МРР.</p></div></div>
+    <div class="tools">
+      <a class="tool featured" href="/portfolio/"><span class="tag">Избранное</span><h3>Портфолио проектов</h3><p>Архитектура и благоустройство: фотографии, визуализации и проектные решения.</p><span class="arrow">↗</span></a>
+      <a class="tool featured" href="/geography/"><span class="tag">Кейсы</span><h3>География проектов</h3><p>Карта городов и примеры выполненных работ.</p><span class="arrow">↗</span></a>
+      <a class="tool featured" href="/projects-map/"><span class="tag">Портфолио</span><h3>3D-карта проектов</h3><p>Интерактивная карта реализованных проектов 2020–2026.</p><span class="arrow">↗</span></a>
+      <a class="tool" href="/blagoustroystvo/"><span class="tag">МРР-7.1.03-21</span><h3>Комплексное благоустройство</h3><p>Территории, парки, скверы, площади и улицы.</p><span class="arrow">↗</span></a>
+      <a class="tool" href="/zdaniya/"><span class="tag">МРР-4.1.02-21</span><h3>Объекты капитального строительства</h3><p>Жилые дома и офисные здания.</p><span class="arrow">↗</span></a>
+      <a class="tool" href="/trudozatraty/"><span class="tag">МРР-9.1.02-18</span><h3>Нормируемые трудозатраты</h3><p>Состав команды и время участия.</p><span class="arrow">↗</span></a>
+    </div>
+  </div></section>
+
+  <section id="contact"><div class="wrap contact">
+    <div class="contact-intro"><h2>Давайте<br>работать<br>вместе</h2><p>Расскажите о задаче, требуемой проектной мощности и сроках. Мы изучим вводные и предложим формат подключения.</p></div>
+    <form class="contact-form" id="contactForm">
+      <div class="field"><label for="name">Имя *</label><input id="name" name="name" autocomplete="name" required maxlength="120"></div>
+      <div class="field"><label for="company">Компания</label><input id="company" name="company" autocomplete="organization" maxlength="160"></div>
+      <div class="field"><label for="role">Ваша роль</label><input id="role" name="role" autocomplete="organization-title" maxlength="160" placeholder="ГИП, руководитель проекта…"></div>
+      <div class="field"><label for="contactValue">Телефон, Telegram или email *</label><input id="contactValue" name="contact" required maxlength="240" placeholder="@username или +7…"></div>
+      <div class="field full"><label for="service">Направление</label><select id="service" name="service"><option>B2B-проектирование</option><option>Проектная мощность в аренду</option><option>Строительно-монтажные работы</option><option>Бизнес-автоматизация</option><option>Другое</option></select></div>
+      <div class="field full"><label for="message">Кратко о задаче *</label><textarea id="message" name="message" required maxlength="3000" placeholder="Что нужно сделать, какие сроки и исходные данные уже есть"></textarea></div>
+      <div class="hp" aria-hidden="true"><label for="website">Сайт</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+      <label class="consent"><input type="checkbox" name="consent" required> <span>Согласен на обработку указанных контактных данных для ответа на заявку.</span></label>
+      <div class="form-actions"><button class="button dark" type="submit">Отправить заявку</button><span class="form-status" id="formStatus" role="status"></span></div>
+    </form>
+  </div></section>
+</main>
+
+<footer class="wrap"><span>© 2026 Белый отдел</span><span>B2B-проектирование · СМР · Автоматизация</span></footer>
+<script>
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+window.addEventListener("pageshow",()=>{if(!location.hash)window.scrollTo(0,0)});
+const contactForm=document.getElementById("contactForm"),formStatus=document.getElementById("formStatus"),submitButton=contactForm.querySelector("button[type=submit]");
+contactForm.addEventListener("submit",async event=>{
+  event.preventDefault();formStatus.className="form-status";formStatus.textContent="Отправляем…";submitButton.disabled=true;
+  const data=Object.fromEntries(new FormData(contactForm).entries());data.consent=contactForm.elements.consent.checked;
+  try{const response=await fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}),result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Не удалось отправить заявку");formStatus.className="form-status success";formStatus.textContent="Заявка отправлена. Спасибо!";contactForm.reset()}catch(error){formStatus.className="form-status error";formStatus.textContent=error.message||"Не удалось отправить заявку"}finally{submitButton.disabled=false}
+});
+</script>
+</body>
+</html>
